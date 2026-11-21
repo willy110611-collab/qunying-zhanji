@@ -14,7 +14,11 @@
   const UNLOCK = { recruit: 3, barracks: 4, exped: 5, forge: 7, dungeon: 8, mine: 10, arena: 12, tower: 15 };
   const unlocked = f => S().acct.lv >= (UNLOCK[f] || 1);
   const ROLE_IC = r => 'role_' + r;
-  function toast(msg) { const t = document.createElement('div'); t.textContent = msg; $('#toast').appendChild(t); setTimeout(() => t.remove(), 2200); }
+  function confetti() {
+    const st = document.getElementById('stage') || document.body, W = window.QY_W || innerWidth, H = window.QY_H || innerHeight, cols = ['#f0b42e', '#fff09a', '#d6ccb1', '#947e32', '#f86a4a', '#fffaf0'];
+    for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'confetti'; c.style.cssText = `left:${W / 2}px;top:${H * 0.35}px;background:${cols[i % cols.length]};--dx:${(Math.random() - 0.5) * W * 0.9}px;--dy:${(Math.random() * 0.8 - 0.1) * H}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 0.15}s`; st.appendChild(c); setTimeout(() => c.remove(), 1900); }
+  }
+  function toast(msg) { const t = document.createElement('div'); t.textContent = msg; if (/不足|無法|尚未|已達|失敗|錯誤/.test(msg)) t.className = 'shake'; $('#toast').appendChild(t); setTimeout(() => t.remove(), 2200); }
   function modal(html, wide) { const m = $('#modal'); m.innerHTML = `<div class="mbox ${wide ? 'wide' : ''}">${html}</div>`; m.classList.remove('hidden'); }
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal').innerHTML = ''; }
   function rewHtml(o) { return Object.keys(o || {}).filter(k => typeof o[k] === 'number' && o[k] > 0).map(k => `<span class="rew">${ic(k === 'hero_exp' ? 'hero_exp' : k)}${QY.itemName(k)} ×${fmt(o[k])}</span>`).join('') || '<span class="muted">無</span>'; }
@@ -39,7 +43,7 @@
     if (s === 'brawl') { ACT.brawl(); return; }
     if (town && s !== 'home') { town.stop(); town = null; }
     if (hview && s !== 'hero') { hview.stop(); hview = null; }
-    screen = s; P = p || {}; fsel = null; render(); window.scrollTo(0, 0);
+    screen = s; P = p || {}; fsel = null; render(); const ap = document.getElementById('app'); if (ap) ap.scrollTop = 0;
   }
   function render() {
     SV.ensureDay(); renderTop(); renderNav();
@@ -52,10 +56,10 @@
   const SCREENS = {}, MOUNT = {};
   SCREENS.home = () => {
     const p = SY.idlePending(), st = SY.idleStage(), q = SY.quests().filter(x => x.done && !x.claimed).length;
-    return `<div class="town"><canvas id="townc"></canvas><div class="ttl">群英戰記</div>
+    return `<div class="home2"><div class="town"><canvas id="townc"></canvas><div class="ttl">群英戰記</div>
       <div class="idlebox">${ic('btn_idle_collect', 40).replace('<img', '<img class="chest"')}<div><div class="tiny">掛機收益（${esc(st.id)}）${U.time(p.minutes * 60)} / ${p.cap / 60}小時</div><div class="row" style="gap:2px">${rewHtml({ gold: p.gold, hero_exp: p.hero_exp, crystal: p.crystal })}</div></div>
       <div class="col"><button class="btn primary small" data-a="idle">收取</button><button class="btn small" data-a="quickidle">快速掛機</button></div></div></div>
-      <div class="bldgs">${BLDG.map(([k, n, i, f]) => { const lock = f && !unlocked(f); const badge = k === 'quests' && q ? `<span class="badge">${q}</span>` : k === 'exped' && S().exped.active.some(e => Date.now() >= e.end) ? '<span class="badge">!</span>' : ''; return `<div class="bld ${lock ? 'lock' : ''}" data-a="go" data-s="${k}">${badge}${ic(i)}${n}<small>${lock ? `Lv${UNLOCK[f]} 解鎖` : ''}</small></div>`; }).join('')}</div>`;
+      <div class="bldgs">${BLDG.map(([k, n, i, f], bi) => { const lock = f && !unlocked(f); const badge = k === 'quests' && q ? `<span class="badge">${q}</span>` : k === 'exped' && S().exped.active.some(e => Date.now() >= e.end) ? '<span class="badge">!</span>' : ''; return `<div class="bld ${lock ? 'lock' : ''}" style="animation-delay:${bi * 40}ms" data-a="go" data-s="${k}">${badge}${ic(i)}${n}<small>${lock ? `Lv${UNLOCK[f]} 解鎖` : ''}</small></div>`; }).join('')}</div></div>`;
   };
   MOUNT.home = () => {
     const cv = $('#townc'); if (!cv) return;
@@ -142,14 +146,26 @@
   }
   /* 拖曳（滑鼠與觸控） */
   let drag = null;
+  /* 畫面旋轉時，把螢幕座標換成舞台內座標 */
+  QY.local = e => window.QY_ROT ? [e.clientY, window.innerWidth - e.clientX] : [e.clientX, e.clientY];
+  /* 漣漪點擊特效 */
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('button,.bld,[data-a]'); if (!b || b.disabled || b.tagName === 'CANVAS') return;
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (cs.position === 'static') b.style.position = 'relative';
+    const sz = Math.max(b.offsetWidth, b.offsetHeight) * 2.2, sp = document.createElement('span'); sp.className = 'ripple';
+    const lx = window.QY_ROT ? (e.clientY - r.top) : (e.clientX - r.left), ly = window.QY_ROT ? (r.right - e.clientX) : (e.clientY - r.top);
+    sp.style.cssText = `width:${sz}px;height:${sz}px;left:${lx - sz / 2}px;top:${ly - sz / 2}px`;
+    if (getComputedStyle(b).overflow !== 'hidden') b.style.overflow = 'hidden';
+    b.appendChild(sp); setTimeout(() => sp.remove(), 480);
+  }, true);
   document.addEventListener('pointerdown', e => {
     const el = e.target.closest('[data-drag]'); if (!el || !el.dataset.drag || screen !== 'formation') return;
     drag = { val: el.dataset.drag, from: el.classList.contains('cell') ? [+el.dataset.r, +el.dataset.c] : null, x: e.clientX, y: e.clientY, on: false, el };
   });
   document.addEventListener('pointermove', e => {
     if (!drag) return;
-    if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.on = true; const img = drag.el.querySelector('img'); if (img) { drag.ghost = img.cloneNode(); drag.ghost.className = 'drag-ghost'; document.body.appendChild(drag.ghost); } }
-    if (drag.on && drag.ghost) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; document.querySelectorAll('.cell.over').forEach(c => c.classList.remove('over')); const t = document.elementFromPoint(e.clientX, e.clientY); const c = t && t.closest('#fg .cell'); if (c) c.classList.add('over'); }
+    if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.on = true; const img = drag.el.querySelector('img'); if (img) { drag.ghost = img.cloneNode(); drag.ghost.className = 'drag-ghost'; (document.getElementById('stage') || document.body).appendChild(drag.ghost); } }
+    if (drag.on && drag.ghost) { const lp = QY.local(e); drag.ghost.style.left = lp[0] + 'px'; drag.ghost.style.top = lp[1] + 'px'; document.querySelectorAll('.cell.over').forEach(c => c.classList.remove('over')); const t = document.elementFromPoint(e.clientX, e.clientY); const c = t && t.closest('#fg .cell'); if (c) c.classList.add('over'); }
   });
   document.addEventListener('pointerup', e => {
     if (!drag) return; const d = drag; drag = null; if (d.ghost) d.ghost.remove();
@@ -377,7 +393,7 @@
     bview.onEnd = (res) => endBattle(res);
     bview.onEv = (e) => liveFeed(e);
     if (QY.Audio) QY.Audio.music(boss ? 'boss' : 'battle');
-    if (innerWidth < 640 && innerHeight > innerWidth) { const h = document.createElement('div'); h.className = 'rotatehint'; h.innerHTML = '📱↻ 把手機轉成<b>橫向</b>，戰鬥畫面會大很多<br><button class="btn small primary" data-a="bfull">全螢幕橫向</button> <button class="btn small" data-a="rhclose">知道了</button>'; el.appendChild(h); }
+    if (false) { const h = document.createElement('div'); h.className = 'rotatehint'; h.innerHTML = '📱↻ 把手機轉成<b>橫向</b>，戰鬥畫面會大很多<br><button class="btn small primary" data-a="bfull">全螢幕橫向</button> <button class="btn small" data-a="rhclose">知道了</button>'; el.appendChild(h); }
     bview.load(B, o.theme, { text: '25 對 25・開戰！', sub: (o.meta && o.meta.title) || '' });
   }
   function hud() {
@@ -478,7 +494,7 @@
     enh: d => { if (!SY.enhance(+d.id)) toast('材料不足或已達強化上限'); else toast('強化成功！'); render(); },
     salv: d => { if (SY.salvage(+d.id)) toast('已分解為強化石'); render(); },
     forge: d => { const r = SY.forge(d.o); if (r.err) toast(r.err); else toast('鍛造出：' + SY.gearName(r.g)); render(); },
-    pull: d => { const r = SY.recruit(d.b, +d.n, d.p); if (r.err) toast(r.err); else { renderTop(); const rk = { '稀有': 0, '史詩': 1, '傳說': 2 }; if (QY.Audio) QY.Audio.sfx('gacha', { rarity: Math.max(...r.res.map(x => rk[x.rarity] || 0)) }); showPull(r.res); render(); } },
+    pull: d => { const r = SY.recruit(d.b, +d.n, d.p); if (r.err) toast(r.err); else { renderTop(); const rk = { '稀有': 0, '史詩': 1, '傳說': 2 }; const top = Math.max(...r.res.map(x => rk[x.rarity] || 0)); if (QY.Audio) QY.Audio.sfx('gacha', { rarity: top }); showPull(r.res); render(); if (top >= 2) confetti(); } },
     barup: () => { const r = SY.barracksUp(); if (r.err) toast(r.err); else toast('兵營升級！'); render(); },
     refine: d => { const r = SY.refine(d.k); if (r.err) toast(r.err); render(); },
     mtool: d => { mineTool = d.t; render(); },

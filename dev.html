@@ -2,12 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0b18">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>群英戰記</title>
 <link rel="stylesheet" href="css/game.css">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#241e48">
+<meta name="theme-color" content="#0f1351">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,35 +14,59 @@
 <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </head>
 <body>
-<div id="app"><div id="top"></div><div id="main"><div id="boot" style="min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff09a;font:900 28px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:4px;text-shadow:0 2px 0 #1d1a2a">群英戰記<small style="font-size:13px;color:#b3aec6;letter-spacing:2px;font-weight:700">25 對 25 群英會戰・載入像素美術中…</small></div></div></div>
+<div id="stage">
+<div id="splash"><div class="sp-in"><div class="sp-crest">群英戰記</div><div class="sp-sub">古今群英・二十五對二十五</div><div class="sp-bar"><i id="spbar"></i></div><div class="sp-pct" id="sppct">載入中 0%</div><div class="sp-tip">建議橫向遊玩・首次載入約需數秒</div></div></div>
+<script>
+/* 強制橫向：手機直拿時把整個畫面轉 90 度，讓遊戲永遠是橫的 */
+(function () {
+  var st = document.getElementById('stage'), root = document.documentElement;
+  function fit() {
+    var vw = window.innerWidth, vh = window.innerHeight, rot = vh > vw && vw < 900, W = rot ? vh : vw, H = rot ? vw : vh;
+    st.style.width = W + 'px'; st.style.height = H + 'px';
+    st.style.transform = rot ? 'translate(' + vw + 'px,0) rotate(90deg)' : 'none';
+    root.classList.toggle('rot', rot); root.classList.toggle('short', H < 560); root.classList.toggle('narrow', W < 760);
+    root.style.setProperty('--W', W + 'px'); root.style.setProperty('--H', H + 'px');
+    window.QY_ROT = rot; window.QY_W = W; window.QY_H = H;
+  }
+  fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', function () { setTimeout(fit, 120); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  /* 禁止縮放（iOS 不吃 user-scalable=no，另外擋手勢與雙擊） */
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  var lastT = 0; document.addEventListener('touchend', function (e) { var n = Date.now(); if (n - lastT < 300) e.preventDefault(); lastT = n; }, { passive: false });
+  window.QYP = function (n) { var b = document.getElementById('spbar'), t = document.getElementById('sppct'); if (b) b.style.width = n + '%'; if (t) t.textContent = (n >= 100 ? '完成' : '載入中 ' + n + '%'); };
+})();
+</script>
+<div id="app"><div id="top"></div><div id="main"></div></div>
 <nav id="nav"></nav>
 <div id="battle" class="hidden"></div>
 <div id="modal" class="hidden"></div>
 <div id="toast"></div>
+</div>
 <!-- 遊戲內容資料 -->
 <script src="js/content/data.js"></script>
 <!-- 引擎核心（建立 window.ART 登錄表，美術檔可呼叫 ART.add） -->
 <script src="js/engine/core.js"></script>
 <!-- 美術檔（平行製作中；缺檔時忽略，引擎以程式繪製替代） -->
-<script data-art="js/art/heroes_1.js" src="js/art/heroes_1.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_2.js" src="js/art/heroes_2.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_3.js" src="js/art/heroes_3.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_4.js" src="js/art/heroes_4.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_5.js" src="js/art/heroes_5.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_6.js" src="js/art/heroes_6.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/heroes_7.js" src="js/art/heroes_7.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/enemies_1.js" src="js/art/enemies_1.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/enemies_2.js" src="js/art/enemies_2.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/enemies_3.js" src="js/art/enemies_3.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/fields_1.js" src="js/art/fields_1.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/fields_2.js" src="js/art/fields_2.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/fields_3.js" src="js/art/fields_3.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/vfx_1.js" src="js/art/vfx_1.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/vfx_2.js" src="js/art/vfx_2.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/vfx_3.js" src="js/art/vfx_3.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/vfx_4.js" src="js/art/vfx_4.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/icons_1.js" src="js/art/icons_1.js" onerror="this.dataset.missing=1"></script>
-<script data-art="js/art/icons_2.js" src="js/art/icons_2.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_1.js" src="js/art/heroes_1.js" onerror="this.dataset.missing=1"></script><script>QYP(14)</script>
+<script data-art="js/art/heroes_2.js" src="js/art/heroes_2.js" onerror="this.dataset.missing=1"></script><script>QYP(18)</script>
+<script data-art="js/art/heroes_3.js" src="js/art/heroes_3.js" onerror="this.dataset.missing=1"></script><script>QYP(23)</script>
+<script data-art="js/art/heroes_4.js" src="js/art/heroes_4.js" onerror="this.dataset.missing=1"></script><script>QYP(27)</script>
+<script data-art="js/art/heroes_5.js" src="js/art/heroes_5.js" onerror="this.dataset.missing=1"></script><script>QYP(31)</script>
+<script data-art="js/art/heroes_6.js" src="js/art/heroes_6.js" onerror="this.dataset.missing=1"></script><script>QYP(35)</script>
+<script data-art="js/art/heroes_7.js" src="js/art/heroes_7.js" onerror="this.dataset.missing=1"></script><script>QYP(39)</script>
+<script data-art="js/art/enemies_1.js" src="js/art/enemies_1.js" onerror="this.dataset.missing=1"></script><script>QYP(44)</script>
+<script data-art="js/art/enemies_2.js" src="js/art/enemies_2.js" onerror="this.dataset.missing=1"></script><script>QYP(48)</script>
+<script data-art="js/art/enemies_3.js" src="js/art/enemies_3.js" onerror="this.dataset.missing=1"></script><script>QYP(52)</script>
+<script data-art="js/art/fields_1.js" src="js/art/fields_1.js" onerror="this.dataset.missing=1"></script><script>QYP(56)</script>
+<script data-art="js/art/fields_2.js" src="js/art/fields_2.js" onerror="this.dataset.missing=1"></script><script>QYP(61)</script>
+<script data-art="js/art/fields_3.js" src="js/art/fields_3.js" onerror="this.dataset.missing=1"></script><script>QYP(65)</script>
+<script data-art="js/art/vfx_1.js" src="js/art/vfx_1.js" onerror="this.dataset.missing=1"></script><script>QYP(69)</script>
+<script data-art="js/art/vfx_2.js" src="js/art/vfx_2.js" onerror="this.dataset.missing=1"></script><script>QYP(73)</script>
+<script data-art="js/art/vfx_3.js" src="js/art/vfx_3.js" onerror="this.dataset.missing=1"></script><script>QYP(77)</script>
+<script data-art="js/art/vfx_4.js" src="js/art/vfx_4.js" onerror="this.dataset.missing=1"></script><script>QYP(82)</script>
+<script data-art="js/art/icons_1.js" src="js/art/icons_1.js" onerror="this.dataset.missing=1"></script><script>QYP(86)</script>
+<script data-art="js/art/icons_2.js" src="js/art/icons_2.js" onerror="this.dataset.missing=1"></script><script>QYP(90)</script>
 <!-- 引擎模組 -->
 <script src="js/engine/sprites.js"></script>
 <script src="js/engine/save.js"></script>
