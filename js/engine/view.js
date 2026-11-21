@@ -38,7 +38,8 @@
         /* 25 對 25 只保留背景音樂與大招音效，避免五十人同時出聲太吵；組合技之後另配專屬音效 */
         switch (e.e) {
           case 'ult': A.sfx('ult'); break;
-          case 'fx': if (e.u && (e.u.hero || e.u.boss)) A.skillSfx({ vfx: e.key || (e.sk && e.sk.vfx), el: e.el || (e.sk && e.sk.element) }, !!e.ult); break;
+          case 'combo': A.sfx('combo'); break;
+          case 'fx': if (e.u && (e.u.hero || e.u.boss) && (e.ult || Math.random() < 0.18)) A.skillSfx({ vfx: e.key || (e.sk && e.sk.vfx), el: e.el || (e.sk && e.sk.element) }, !!e.ult); break;
           case 'death': if (e.u.boss) A.sfx('bossDeath'); break;
           case 'end': A.sfx(e.win ? 'win' : 'lose'); break;
         }
@@ -66,6 +67,7 @@
         case 'fx': { const f = FX.skill(e); if (e.ult && W.cine && W.cine.u === e.u) { W.cine.landAt = V.B.t + (e.delay || 0) + 0.05; W.cine.ix = e.tx; W.cine.iz = e.tz; }
           if (e.ult) FX.ultImpact(e); if (!e.ult && e.u.boss) num(e.u, e.sk.name, '#ffb08a', 1.1, { cn: 1, life: 1.2, h: 70 }); void f; break; }
         case 'ult': startCine(e.u, e.sk); break;
+        case 'combo': W.combo = { t: 0, c: e.c, members: e.members, team: e.team }; W.cine = null; addShake(6); V.flash = 0.5; break;
         case 'phase': startCine(e.u, { name: e.name, vfx: null }, true); break;
         case 'kb': FX.dust(e.u); e.u.airT = 0; break;
         case 'death': FX.death(e.u); if (e.u.hero || e.u.boss) addShake(e.u.boss ? 8 : 2); if (e.u.boss) { W.hitstop = 0.25; V.flash = 0.6; } break;
@@ -81,6 +83,7 @@
 
     /* ---------- 大招特寫 ---------- */
     function startCine(u, sk, boss) {
+      if (W.combo) return;
       const mode = W.settings.cine;
       const enemy = u.team === 1 && !u.boss;
       const label = { u, name: u.name, sk: sk.name, enemy, boss: !!boss, t: 0, el: (u.def && u.def.element) || (sk.vfx && (QY.IDX.vfx[sk.vfx] || {}).element) || 'physical' };
@@ -144,6 +147,30 @@
       if (W.shake > 0) { W.shake -= dtR; const a = W.shakeA * (W.shake / 0.25); V.shakeX = Math.round((Math.random() - 0.5) * 2 * a) / 2; V.shakeY = Math.round((Math.random() - 0.5) * a) / 2; if (W.shake <= 0) W.shakeA = 0; } else { V.shakeX = 0; V.shakeY = 0; }
     }
     /* ---------- 覆蓋層：橫幅、速度線、黑邊 ---------- */
+    function drawCombo(c, Wd, Hd) {
+      const k = W.combo; if (!k) return;
+      const t = k.t, a = t < 0.15 ? t / 0.15 : t > 2.1 ? Math.max(0, (2.6 - t) / 0.5) : 1, M = k.members, n = M.length, enemy = k.team === 1;
+      c.save(); c.globalAlpha = a * 0.62; c.fillStyle = '#05030f'; c.fillRect(0, 0, Wd, Hd); c.globalAlpha = a;
+      const bh = Hd * (enemy ? 0.26 : 0.34), by = Hd * 0.3, g = c.createLinearGradient(0, by, 0, by + bh);
+      g.addColorStop(0, enemy ? 'rgba(120,20,30,.92)' : 'rgba(15,19,81,.92)'); g.addColorStop(1, enemy ? 'rgba(50,8,14,.92)' : 'rgba(7,10,42,.92)');
+      c.fillStyle = g; c.fillRect(0, by, Wd, bh); c.fillStyle = '#947e32'; c.fillRect(0, by, Wd, Math.max(2, Hd * 0.006)); c.fillRect(0, by + bh - Math.max(2, Hd * 0.006), Wd, Math.max(2, Hd * 0.006));
+      const ps = bh * 0.78, gap = ps * 1.06, x0 = Wd / 2 - (n - 1) * gap / 2;
+      M.forEach((m, i) => {
+        const p = U.clamp((t - i * 0.1) / 0.22, 0, 1), e = 1 - Math.pow(1 - p, 3), cx = x0 + i * gap + (1 - e) * (enemy ? Wd : -Wd), cy = by + bh / 2;
+        const pc = QY.SPR.portrait(m.key, m.team);
+        c.fillStyle = '#d6ccb1'; c.fillRect(cx - ps / 2 - 3, cy - ps / 2 - 3, ps + 6, ps + 6); c.fillStyle = '#0f1351'; c.fillRect(cx - ps / 2, cy - ps / 2, ps, ps);
+        if (pc) { c.imageSmoothingEnabled = false; c.drawImage(pc, cx - ps / 2, cy - ps / 2, ps, ps); }
+        c.font = `900 ${Math.round(Hd * 0.03)}px ${FONT}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#05030f'; c.strokeText(m.name, cx, cy + ps / 2 + Hd * 0.035); c.fillStyle = '#d6ccb1'; c.fillText(m.name, cx, cy + ps / 2 + Hd * 0.035);
+      });
+      const tp = U.clamp((t - 0.25) / 0.2, 0, 1), s = 1 + (1 - tp) * 0.6;
+      c.globalAlpha = a * tp; c.textAlign = 'center';
+      c.font = `900 ${Math.round(Hd * 0.045)}px ${FONT}`; c.lineWidth = 4; c.strokeStyle = '#05030f';
+      const lab = (enemy ? '敵方' : '') + '組合技'; c.strokeText(lab, Wd / 2, by - Hd * 0.11); c.fillStyle = enemy ? '#ffb0a0' : '#947e32'; c.fillText(lab, Wd / 2, by - Hd * 0.11);
+      c.save(); c.translate(Wd / 2, by - Hd * 0.03); c.scale(s, s); c.font = `900 ${Math.round(Hd * 0.085)}px ${FONT}`; c.lineWidth = Math.max(5, Hd * 0.014); c.strokeText(k.c.name, 0, 0);
+      const g2 = c.createLinearGradient(0, -Hd * 0.08, 0, 0); g2.addColorStop(0, '#fff6d8'); g2.addColorStop(1, enemy ? '#f86a4a' : '#d6ccb1'); c.fillStyle = g2; c.fillText(k.c.name, 0, 0); c.restore();
+      if (k.c.desc) { c.font = `700 ${Math.round(Hd * 0.03)}px ${FONT}`; c.fillStyle = '#b8b0d8'; c.fillText(k.c.desc, Wd / 2, by + bh + Hd * 0.06); }
+      c.restore();
+    }
     function overlay(c, V2) {
       const Wd = R.W, Hd = R.H, cn = W.cine;
       if (cn) {
@@ -211,6 +238,7 @@
         const txt = W.ending.win ? '勝 利' : (V.B && V.B.result && V.B.result.timeout ? '時間到' : '敗 北'); const s = 1 + Math.max(0, 0.3 - k) * 1.5;
         c.translate(Wd / 2, Hd * 0.42); c.scale(s, s); c.strokeText(txt, 0, 0); c.fillStyle = W.ending.win ? '#fff09a' : '#b3aec6'; c.fillText(txt, 0, 0); c.restore();
       }
+      drawCombo(c, Wd, Hd);
     }
     V.overlay = overlay;
     V.underFocus = (c) => { /* 施放者身後的光芒 */ const cn = W.cine; if (!cn || !cn.u._dx) return; const el = QY.ELEM[cn.el] || QY.ELEM.physical; c.save(); c.globalCompositeOperation = 'lighter'; const r = R.H * 0.35, gx = cn.u._dx, gy = cn.u._dy - 14 * V.k; c.globalAlpha = 0.55; c.drawImage(R.glowTex(el[1]), gx - r, gy - r, r * 2, r * 2); c.globalAlpha = 0.25; for (let i = 0; i < 10; i++) { const a = V.rt * 0.8 + i / 10 * Math.PI * 2; c.fillStyle = el[0]; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + Math.cos(a) * R.W, gy + Math.sin(a) * R.W); c.lineTo(gx + Math.cos(a + 0.08) * R.W, gy + Math.sin(a + 0.08) * R.W); c.closePath(); c.fill(); } c.restore(); };
@@ -229,6 +257,7 @@
       V.rt += dtR;
       updateCine(dtR);
       let ts = cineTS();
+      if (W.combo) { W.combo.t += dtR; if (W.combo.t < 1.15) ts = Math.min(ts, 0.05); if (W.combo.t > 2.6) W.combo = null; }
       if (W.hitstop > 0) { W.hitstop -= dtR; ts = 0; }
       if (W.intro > 0) { W.intro -= dtR; ts = 0; }
       const B = V.B;
@@ -276,7 +305,7 @@
     W.start = start; W.stop = stop;
     W.load = function (B, theme, intro) {
       V.B = B; V.units = B.units; V.theme = QY.THEMES.get(theme || B.theme); seedFlies(); V.nums = []; FX.list.length = 0; FX.parts.length = 0;
-      W.cine = null; W.seen = new Set(); W.banners = []; W.ending = null; W.endFired = false; W.acc = 0; W.intro = intro === false ? 0 : 1.4; W.introText = (intro && intro.text) || '25 對 25・開戰！'; W.introSub = intro && intro.sub;
+      W.cine = null; W.combo = null; W.seen = new Set(); W.banners = []; W.ending = null; W.endFired = false; W.acc = 0; W.intro = intro === false ? 0 : 1.4; W.introText = (intro && intro.text) || '25 對 25・開戰！'; W.introSub = intro && intro.sub;
       V.cam.cx = 0; V.cam.zoom = 1;
       start();
     };

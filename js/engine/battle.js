@@ -110,7 +110,7 @@
     const B = {
       t: 0, dt: (BD.tick && BD.tick.fixedDt) || 1 / 30, units: [], projs: [], ev: [], pending: [], rng: U.rng(o.seed || 12345),
       over: false, result: null, timeLimit: o.timeLimit || BD.timeLimit || 90, timeout: o.timeout || 'lose', mode: o.mode || 'campaign',
-      noSummon: !!o.noSummon, devGod: !!o.devGod, theme: o.theme || 'bamboo_valley', movement: BD.movement || {}, manual: !!o.manual, syn: [[], []], meta: o.meta || {}, steps: 0
+      comboCd: {}, noCombo: !!o.noCombo, noSummon: !!o.noSummon, devGod: !!o.devGod, theme: o.theme || 'bamboo_valley', movement: BD.movement || {}, manual: !!o.manual, syn: [[], []], meta: o.meta || {}, steps: 0
     };
     const add = (spec, team) => { const u = mkUnit(B, spec, team); if (!u) return; place(u, spec, team, B); B.units.push(u); };
     (o.ally || []).forEach(s => add(s, 0));
@@ -546,6 +546,41 @@
     }
     passiveTrigger(B, u, 'on_attack', tg);
   }
+  /* ---------- 組合技 ---------- */
+  const COMBOS = () => window.COMBOS || [];
+  function comboMembers(B, team, c) { const M = c.members.map(k => B.units.find(v => v.team === team && v.key === k && v.hero && v.alive && !v.gone)); return M.every(Boolean) ? M : null; }
+  /* 隊友還差一點就集滿時，先忍住個人大招（最多等 5 秒） */
+  function comboHold(B, u) {
+    if (!u.hero || B.noCombo) return false;
+    for (const c of COMBOS()) { if (c.members.indexOf(u.key) < 0 || (B.comboCd[u.team + c.key] || 0) > B.t) continue; const M = comboMembers(B, u.team, c); if (M && M.some(m => m.energy < 100) && B.t - (u.fullAt || B.t) < 5) return true; }
+    return false;
+  }
+  function comboCheck(B) {
+    if (B.noCombo) return;
+    for (const team of [0, 1]) for (const c of COMBOS()) {
+      if ((B.comboCd[team + c.key] || 0) > B.t) continue;
+      const M = comboMembers(B, team, c); if (!M) continue;
+      if (M.every(m => m.energy >= 100 && !hardCC(m) && !(m.act && m.act.type === 'ult'))) fireCombo(B, team, c, M);
+    }
+  }
+  function fireCombo(B, team, c, M) {
+    M.forEach(m => { m.energy = 0; m.act = null; m.anim = 'ultimate'; m.fullAt = null; });
+    B.comboCd[team + c.key] = B.t + 30;
+    B.ev.push({ e: 'combo', team, c, members: M });
+    const src = M[0];
+    B.pending.push({ t: B.t + 1.0, fn: () => {
+      const E = B.units.filter(v => v.team !== team && v.alive && !v.gone); if (!E.length) return;
+      M.forEach((m, i) => { if (!m.alive) return; const tg = E[Math.floor(B.rng() * E.length)], key = c.vfx[i % c.vfx.length];
+        B.ev.push({ e: 'fx', key, sk: { name: c.name, vfx: key }, u: m, x: m.x, z: m.z, tx: tg.x, tz: tg.z, tg, hits: [], allies: [], ult: true, combo: true, kind: 'ult', delay: i * 0.14, radius: 90, el: c.el }); });
+      const atkAvg = M.reduce((s, m) => s + S.atk(m), 0) / M.length, pw = c.power * (1 + 0.15 * (M.length - 3));
+      E.forEach(v => { damage(B, src, v, pw, { kind: 'ult', flat: atkAvg }); if (c.stun && v.alive) cc(B, v, 'stun', c.stun, src); });
+      const A = B.units.filter(a => a.team === team && a.alive && !a.gone);
+      if (c.buff) A.forEach(a => buff(a, 'atk', c.buff, 8));
+      if (c.heal) A.forEach(a => heal(B, src, a, a.maxHp * c.heal, true));
+      M.forEach(m => { m.stat.dmg += 0; });
+      B.ev.push({ e: 'shake', a: 9 });
+    } });
+  }
   function think(B, u, dt) {
     if (u.spawnT > 0) return;
     if (u.dash) { const d = u.dash; d.t += dt; const k = Math.min(1, d.t / d.dur); u.x = U.lerp(d.x0, d.x1, k); u.z = U.lerp(d.z0, d.z1, k); u.vlift = d.leap ? Math.sin(k * Math.PI) * 24 : 0; if (k >= 1) { u.dash = null; u.vlift = 0; if (d.leap) B.ev.push({ e: 'kb', u }); } return; }
@@ -557,7 +592,8 @@
     u.retT -= dt;
     if (!u.target || !u.target.alive || u.target.gone || u.retT <= 0 || u.target.st.stealth > 0) { u.target = ai.pickTarget(B, u); u.retT = 0.5 + B.rng() * 0.3; }
     const silenced = u.st.silence > 0;
-    if (u.ult && u.energy >= 100 && !silenced && (!B.manual || u.team === 1 || u.ultReq)) {
+    if (u.energy >= 100) { if (u.fullAt == null) u.fullAt = B.t; } else u.fullAt = null;
+    if (u.ult && u.energy >= 100 && !silenced && (!B.manual || u.team === 1 || u.ultReq) && !comboHold(B, u)) {
       const tg = ai.skillTarget(B, u, u.ult.d); if (tg) { startAct(B, u, 'ult', u.ult, tg); return; }
     }
     if (!silenced) for (const s of u.skills) {
@@ -667,6 +703,7 @@
     { let sx = 0, sz = 0, n = 0; for (const u of L) if (u.alive && !u.gone) { sx += u.x; sz += u.z; n++; } if (n) { B.cx = sx / n; B.cz = sz / n; } }
     for (let i = 0; i < L.length; i++) { const u = L[i]; if (u.alive && !u.gone) tick(B, u, dt); }
     for (let i = 0; i < L.length; i++) { const u = L[i]; if (u.alive && !u.gone) think(B, u, dt); }
+    comboCheck(B);
     physics(B, dt);
     updateProjs(B, dt);
     checkEnd(B);

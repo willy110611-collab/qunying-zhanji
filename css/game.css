@@ -325,3 +325,10 @@ html.short #modal .mbox{max-height:calc(var(--H) - 16px)}
 @keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
 .confetti{position:absolute;width:6px;height:9px;pointer-events:none;z-index:150;animation:conf 1.6s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+.volpop{position:absolute;right:56px;top:24px;z-index:12;display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:rgba(13,11,24,.94);border:2px solid var(--out);box-shadow:inset 0 0 0 1px var(--gd1);pointer-events:auto;min-width:180px;animation:spring .3s cubic-bezier(.34,1.56,.64,1)}
+.volpop label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.volpop input{flex:1;accent-color:#f0b42e}
+
+.combos .cmb{padding:4px 6px;margin-top:4px;background:var(--ink0);border:1px solid var(--out)}
+.combos .cmb.on{border-color:#947e32;box-shadow:inset 0 0 0 1px #d6ccb1;background:linear-gradient(90deg,#1c2470,#0f1351)}

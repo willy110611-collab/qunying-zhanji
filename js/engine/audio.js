@@ -158,7 +158,7 @@
       case 'lose': [67, 63, 60, 55].forEach((n, i) => tone(sfxBus, 'triangle', N(n), t + i * 0.22, 0.4, 0.12)); break;
       case 'click': tone(sfxBus, 'square', 1200, t, 0.03, 0.04, { lp: 4000 }); break;
       case 'coin': tone(sfxBus, 'square', N(88), t, 0.06, 0.05); tone(sfxBus, 'square', N(93), t + 0.06, 0.18, 0.05); break;
-      case 'combo': { const a = new Audio('audio/sfx_combo.mp3'); a.volume = Math.min(1, vol('sfxVol')); const p = a.play(); if (p && p.catch) p.catch(() => {}); break; }
+      case 'combo': { const a = new Audio('audio/sfx_combo.mp3'); const v0 = Math.min(1, vol('sfxVol')); a.volume = v0; const p = a.play(); if (p && p.catch) p.catch(() => {}); setTimeout(() => { let v = v0; const iv = setInterval(() => { v -= 0.06; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 60); }, 3200); break; }
       case 'gacha': { const r = o.rarity || 0; noise(sfxBus, t, 1.0, 0.2, 'bandpass', 300, { to: 6000, a: 0.8 }); const notes = r >= 2 ? [72, 76, 79, 84, 88, 91, 96] : r === 1 ? [72, 76, 79, 84] : [72, 79];
         notes.forEach((n, i) => tone(sfxBus, r >= 2 ? 'square' : 'triangle', N(n), t + 0.9 + i * 0.08, 0.5, 0.07, { lp: 5000 })); if (r >= 2) tone(sfxBus, 'sine', 60, t + 0.9, 1.2, 0.5, { to: 30 }); break; }
     }
@@ -174,8 +174,8 @@
   function preload() { if (ctx) SFXF.forEach(loadBuf); }
   function playKey(k, gain) {
     if (!ctx || vol('sfxVol') <= 0) return;
-    const t = ctx.currentTime; if (t - lastAny < 0.09) return;
-    if (last['f_' + k] && t - last['f_' + k] < 0.22) return;
+    const t = ctx.currentTime, big = (gain || 0) >= 0.8; if (!big && t - lastAny < 0.6) return;
+    if (!big && last['f_' + k] && t - last['f_' + k] < 1.2) return;
     lastAny = t; last['f_' + k] = t;
     const b = bufs[k];
     if (b && b !== 'html') { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = gain || 0.55; s.connect(g); g.connect(sfxBus); s.start(t); }
@@ -194,7 +194,7 @@
     if (/meteor|burst|explo|boulder|cannon/.test(v)) return 'explosion';
     return ELK[el] || 'magic';
   }
-  function skillSfx(o, big) { playKey(skillKey(o), big ? 0.9 : 0.5); if (big && skillKey(o) !== 'explosion') setTimeout(() => playKey('explosion', 0.6), 120); }
+  function skillSfx(o, big) { playKey(skillKey(o), big ? 0.85 : 0.28); if (big && skillKey(o) !== 'explosion') setTimeout(() => playKey('explosion', 0.6), 120); }
 
   /* 第一次點擊後才能播放聲音（瀏覽器規定） */
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { init(); preload(); if (QY.UI && (!curMode || (bgmEl && bgmEl.paused))) music(curMode || (QY.UI.battle ? 'battle' : 'hub')); }, { once: false, passive: true }));
