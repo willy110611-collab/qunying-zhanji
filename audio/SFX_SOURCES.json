@@ -1,0 +1,17 @@
+{
+ "explosion": {
+  "page": "https://pixabay.com/zh/sound-effects/film-special-effects-explosion-42132/",
+  "sec": 4.0,
+  "kb": 117
+ },
+ "fire": {
+  "page": "https://pixabay.com/zh/sound-effects/film-special-effects-elemental-spell-impact-flame-448566/",
+  "sec": 6.0,
+  "kb": 174
+ },
+ "dark": {
+  "page": "https://pixabay.com/zh/sound-effects/film-special-effects-dark-magic-curse-light-impact-2-546571/",
+  "sec": 5.0,
+  "kb": 153
+ }
+}

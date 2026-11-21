@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b18">
+<title>群英戰記</title>
+<link rel="stylesheet" href="css/game.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241e48">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</head>
+<body>
+<div id="app"><div id="top"></div><div id="main"><div id="boot" style="min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff09a;font:900 28px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:4px;text-shadow:0 2px 0 #1d1a2a">群英戰記<small style="font-size:13px;color:#b3aec6;letter-spacing:2px;font-weight:700">25 對 25 群英會戰・載入像素美術中…</small></div></div></div>
+<nav id="nav"></nav>
+<div id="battle" class="hidden"></div>
+<div id="modal" class="hidden"></div>
+<div id="toast"></div>
+<!-- 遊戲內容資料 -->
+<script src="js/content/data.js"></script>
+<!-- 引擎核心（建立 window.ART 登錄表，美術檔可呼叫 ART.add） -->
+<script src="js/engine/core.js"></script>
+<!-- 美術檔（平行製作中；缺檔時忽略，引擎以程式繪製替代） -->
+<script data-art="js/art/heroes_1.js" src="js/art/heroes_1.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_2.js" src="js/art/heroes_2.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_3.js" src="js/art/heroes_3.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_4.js" src="js/art/heroes_4.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_5.js" src="js/art/heroes_5.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_6.js" src="js/art/heroes_6.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/heroes_7.js" src="js/art/heroes_7.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/enemies_1.js" src="js/art/enemies_1.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/enemies_2.js" src="js/art/enemies_2.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/enemies_3.js" src="js/art/enemies_3.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/fields_1.js" src="js/art/fields_1.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/fields_2.js" src="js/art/fields_2.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/fields_3.js" src="js/art/fields_3.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/vfx_1.js" src="js/art/vfx_1.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/vfx_2.js" src="js/art/vfx_2.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/vfx_3.js" src="js/art/vfx_3.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/vfx_4.js" src="js/art/vfx_4.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/icons_1.js" src="js/art/icons_1.js" onerror="this.dataset.missing=1"></script>
+<script data-art="js/art/icons_2.js" src="js/art/icons_2.js" onerror="this.dataset.missing=1"></script>
+<!-- 引擎模組 -->
+<script src="js/engine/sprites.js"></script>
+<script src="js/engine/save.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/battle.js"></script>
+<script src="js/engine/themes.js"></script>
+<script src="js/engine/render.js"></script>
+<script src="js/engine/vfx.js"></script>
+<script src="js/engine/view.js"></script>
+<script src="js/engine/systems.js"></script>
+<script src="js/engine/audio.js"></script>
+<script src="js/engine/ui.js"></script>
+<script src="js/engine/main.js"></script>
+</body>
+</html>
