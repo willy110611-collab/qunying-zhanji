@@ -8231,11 +8231,13 @@ window.ART.add({"icons":{"btn_pause":{"pal":{"a":"#fffaf0","b":"#f8ecd0","c":"#d
       <div class="panel"><div class="row"><b style="width:110px">畫面震動</b>${opt('shake', [[true, '開'], [false, '關']])}</div><div class="row" style="margin-top:6px"><b style="width:110px">傷害數字</b>${opt('nums', [[true, '開'], [false, '關']])}</div><div class="row" style="margin-top:6px"><b style="width:110px">大招施放</b>${opt('manualUlt', [[false, '全自動'], [true, '手動（點頭像）']])}</div></div>
       <div class="panel"><b>存檔</b><div class="row" style="margin-top:6px"><button class="btn small" data-a="export">匯出存檔碼</button><button class="btn small" data-a="import">匯入</button><button class="btn small red" data-a="reset">重新開始</button></div><textarea id="savebox" placeholder="匯出的存檔碼會出現在這裡；或貼上存檔碼後按「匯入」"></textarea><div class="tiny">存檔自動保存在瀏覽器（localStorage）。</div></div>
       <div class="panel"><div class="row"><b style="width:110px">音樂音量</b>${opt('musicVol', [[0, '關'], [0.3, '小'], [0.6, '中'], [1, '大']])}</div><div class="row" style="margin-top:6px"><b style="width:110px">音效音量</b>${opt('sfxVol', [[0, '關'], [0.4, '小'], [0.7, '中'], [1, '大']])}</div></div>
-      <div class="panel dev"><div class="row"><b style="width:110px">無限金錢</b>${opt('infMoney', [[false, '關'], [true, '開']])}</div><div class="tiny">開發者用：金幣、晶石、英雄經驗不會減少（頂列顯示 ∞），其他規則照常。</div></div>
+      ${st.devUnlocked ? `      <div class="panel dev"><div class="row"><b style="width:110px">無限金錢</b>${opt('infMoney', [[false, '關'], [true, '開']])}</div><div class="tiny">開發者用：金幣、晶石、英雄經驗不會減少（頂列顯示 ∞），其他規則照常。</div><div class="row" style="margin-top:6px"><button class="btn small" data-a="devlock">隱藏開發者選項（並全部關閉）</button></div></div>
       <div class="panel dev"><div class="row"><b style="width:110px">開發者測試</b>${opt('dev', [[false, '關'], [true, '開']])}</div>
         <div class="tiny">開啟後：所有花費不扣資源（無限抽卡、無限金錢）、英雄等級上限 200、升星與技能升級不需材料。只用來測試和找 BUG。</div>
         ${st.dev ? `<div class="row wrap" style="margin-top:6px;gap:6px"><button class="btn small" data-a="dev" data-w="heroes">解鎖全部英雄</button><button class="btn small" data-a="dev" data-w="max">全英雄 Lv200・6 星・技能滿</button><button class="btn small" data-a="dev" data-w="res">資源全部 +99999</button><button class="btn small" data-a="dev" data-w="acct">帳號 Lv100（解鎖全部功能）</button><button class="btn small" data-a="dev" data-w="stages">解鎖全部關卡</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn small" data-a="devlock">隱藏開發者選項</button></div>
         <div class="row" style="margin-top:6px"><b style="width:110px">我方無敵</b>${opt('devGod', [[false, '關'], [true, '開']])}</div>` : ''}</div>
+` : `<div class="panel"><div class="row"><b style="width:110px">開發者選項</b><input id="devpw" type="password" inputmode="numeric" placeholder="輸入密碼" style="width:120px"><button class="btn small" data-a="devpw">解鎖</button></div></div>`}
       <div class="panel"><b>美術資源</b><div class="tiny">已載入：英雄 ${ac.heroes}・單位 ${ac.units}・特效 ${ac.vfx}・主題 ${ac.themes}・圖示 ${ac.icons}（缺少的部分由引擎以程式繪製替代）</div></div>
       <div class="panel"><div class="tiny">群英戰記 ${esc(D.meta.version)}・純娛樂原創作品・全部角色為原創像素美術・無任何現金付費。歷史人物皆為已故者，以尊重的方式呈現。</div></div>`;
   };
@@ -8398,6 +8400,13 @@ window.ART.add({"icons":{"btn_pause":{"pal":{"a":"#fffaf0","b":"#f8ecd0","c":"#d
     shop: d => { if (!SV.spend({ [d.c]: +d.p })) return toast('貨幣不足'); if (d.it === 'hero_shard_legend_choice') { const L = D.heroes.filter(h => h.rarity === '傳說'); const h = U.pick(L); S().shards[h.key] = (S().shards[h.key] || 0) + 10; toast(h.name + ' 碎片 ×10'); } else { SV.give({ [d.it]: 1 }); toast('購買：' + QY.itemName(d.it)); } render(); },
     qclaim: d => { const g = SY.claimQuest(+d.i); if (g) toast('領取：' + Object.keys(g).map(k => QY.itemName(k) + '×' + g[k]).join('、')); render(); },
     qchest: () => { const g = SY.claimChest(); if (g) toast('活躍寶箱！'); render(); },
+    devpw: async () => {
+      const v = (($('#devpw') || {}).value || '').trim(); if (!v) return;
+      let hex = '';
+      try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v + 'qy')); hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { hex = ''; }
+      if (hex === '2b70372689d777ef6e7b188024b7ca5f40106ff304da48d2c0cfee02f705594a' || (!hex && v === '2580')) { S().settings.devUnlocked = true; SV.save(); toast('開發者選項已解鎖'); render(); } else toast('密碼錯誤');
+    },
+    devlock: () => { const st = S().settings; st.devUnlocked = false; st.dev = false; st.infMoney = false; st.devGod = false; SV.save(); toast('開發者選項已隱藏並關閉'); render(); },
     dev: d => { SV.devAll(d.w); toast('開發者：已執行'); render(); },
     set: d => { let v = d.v; if (v === 'true') v = true; else if (v === 'false') v = false; if (d.k === 'musicVol' || d.k === 'sfxVol') v = +v; S().settings[d.k] = v; SV.save(); if (QY.Audio) QY.Audio.applyVol(); render(); },
     export: () => { $('#savebox').value = SV.exportSave(); $('#savebox').select(); toast('存檔碼已產生，請複製保存'); },
