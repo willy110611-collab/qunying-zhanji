@@ -364,7 +364,7 @@
     el.innerHTML = `<div class="bwrap"><canvas id="bcan"></canvas>
       <div class="hudtop"><div class="tbar a"><i id="hpA" style="width:100%"></i><span style="left:4px">我方 <b id="cntA">25</b></span></div><div class="timer" id="btime">90<small>${esc((o.meta && o.meta.title) || '')}</small></div><div class="tbar e"><i id="hpE" style="width:100%"></i><span style="right:4px">敵方 <b id="cntE">25</b></span></div></div>
       ${boss ? `<div class="bossbar"><span id="bossN">${esc(boss.name)}</span><div class="tbar"><i id="bossH" style="width:100%"></i></div><div class="stg"><i id="bossS" style="width:0"></i></div></div>` : ''}
-      <div class="bctl">${speeds.map(v => `<button data-a="bspd" data-v="${v}" class="${s.settings.speed === v ? 'on' : ''}">x${v}</button>`).join('')}<button data-a="bcine">${{ full: '特寫', banner: '橫幅', off: '無特寫' }[s.settings.cine]}</button><button data-a="bpause">暫停</button><button data-a="bskip">跳過</button><button data-a="bquit">撤退</button></div>
+      <div class="bctl">${speeds.map(v => `<button data-a="bspd" data-v="${v}" class="${s.settings.speed === v ? 'on' : ''}">x${v}</button>`).join('')}<button data-a="bcine">${{ full: '特寫', banner: '橫幅', off: '無特寫' }[s.settings.cine]}</button><button data-a="bfull">全螢幕</button><button data-a="bpause">暫停</button><button data-a="bskip">跳過</button><button data-a="bquit">撤退</button></div>
       <div class="synbar">${B.syn[0].map(x => `<span>${esc(x.name)}</span>`).join('')}</div></div>
       <div class="hbar">${heroes.map(u => `<div class="hp" data-a="bult" data-id="${u.id}" id="hp_${u.id}"><img src="${QY.SPR.spriteURL(u.key, 0, 2)}"><span class="nm">${esc(u.name)}</span><div class="b1"><i></i></div><div class="b2"><i></i></div><span class="e"></span></div>`).join('') || '<span class="muted">（無英雄上陣）</span>'}</div>
       <div class="blive"><div class="bl-head"><span class="blue-t">我方</span><b id="blA">25</b><span class="muted">存活</span><b id="blE" class="red-t">25</b><span class="red-t">敵方</span></div>
@@ -377,6 +377,7 @@
     bview.onEnd = (res) => endBattle(res);
     bview.onEv = (e) => liveFeed(e);
     if (QY.Audio) QY.Audio.music(boss ? 'boss' : 'battle');
+    if (innerWidth < 640 && innerHeight > innerWidth) { const h = document.createElement('div'); h.className = 'rotatehint'; h.innerHTML = '📱↻ 把手機轉成<b>橫向</b>，戰鬥畫面會大很多<br><button class="btn small primary" data-a="bfull">全螢幕橫向</button> <button class="btn small" data-a="rhclose">知道了</button>'; el.appendChild(h); }
     bview.load(B, o.theme, { text: '25 對 25・開戰！', sub: (o.meta && o.meta.title) || '' });
   }
   function hud() {
@@ -488,6 +489,8 @@
     exstart: () => { const X = UI._exp; const r = SY.expStart(X.id, [...X.sel]); if (r.err) toast(r.err); else { closeModal(); toast('遠征隊出發！'); render(); } },
     excol: d => { const r = SY.expCollect(+d.i); if (r && r.err) toast(r.err); else if (r) modal(`<div class="title">遠征歸來</div>${rewHtml(r.got)}<div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-a="close">確定</button></div>`); render(); },
     exref: () => { const r = SY.expRefresh(); if (r.err) toast(r.err); render(); },
+    bfull: () => { const d = document.documentElement; const go = d.requestFullscreen ? d.requestFullscreen() : (d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null); Promise.resolve(go).then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { } }).catch(() => toast('這支手機不支援自動全螢幕，請手動轉成橫向')); const h = document.querySelector('.rotatehint'); if (h) h.remove(); },
+    rhclose: () => { const h = document.querySelector('.rotatehint'); if (h) h.remove(); },
     brawl: () => { const o = SY.brawlBattle(); startBattle(o, () => ({}), () => ACT.brawl()); },
     dfight: d => { const tier = +($('#dt_' + d.k) || {}).value || 1; const o = SY.dungeonBattle(d.k, tier); o.back = 'dungeon'; startBattle(o, res => res.win ? { got: SY.dungeonReward(d.k, tier) } : {}, null); },
     dsweep: d => { const tier = S().dungeons.cleared[d.k]; const g = SY.dungeonReward(d.k, tier, true); modal(`<div class="title">掃蕩完成</div>${rewHtml(g)}<div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" data-a="close">確定</button></div>`); render(); },
