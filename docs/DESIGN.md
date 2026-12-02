@@ -3,7 +3,7 @@
 > **核心：25 對 25！** 跨越時空的群英與原創異界英雄，在 2.5D 戰場上即時自動大會戰。
 > 純娛樂、原創美術、全繁體中文（臺灣）、無任何現金付費。
 
-資料檔：`js/content/data.js`（`window.DATA = <strict JSON>;`），由 `scratchpad/heroes/design/gen.py` 和 `heroes_src.py` 產生，再用 `py json.loads` 驗證。**引擎只讀 DATA，不在程式中寫死數值。**
+資料檔：`js/content/data.js`（`window.DATA = <strict JSON>;`），最早由產生腳本建立（腳本已不存在），現在直接編輯這個檔，改完用 `py -c "import json,re;json.loads(re.search(r'window.DATA = (.*);',open('js/content/data.js',encoding='utf-8').read(),re.S).group(1))"` 確認仍是合法 JSON。**引擎只讀 DATA，不在程式中寫死數值。**
 
 ---
 
